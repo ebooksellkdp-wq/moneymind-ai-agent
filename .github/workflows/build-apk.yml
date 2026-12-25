@@ -1,0 +1,48 @@
+
+name: MoneyMind AI Agent - Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Android project
+        run: unzip -q DOC-20261225-WA0000.zip
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run backend tests
+        run: |
+          cd WealthMindAI
+          node --test backend/worker.test.mjs backend/billing.test.mjs
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Android APK
+        run: |
+          cd WealthMindAI
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MoneyMind-AI-Agent-APK
+          path: WealthMindAI/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
